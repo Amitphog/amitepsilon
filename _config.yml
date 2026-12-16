@@ -1,0 +1,18 @@
+title: Epsilon
+url: "https://amitphog.github.io"
+baseurl: "/amitepsilon"
+author: Amit Phogat
+markdown: kramdown
+kramdown:
+  input: Kramdown
+  math_engine: mathjax
+permalink: /essays/:title/
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: default
+      is_post: true
+exclude:
+  - README.md
