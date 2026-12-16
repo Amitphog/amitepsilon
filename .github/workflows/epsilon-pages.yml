@@ -1,0 +1,159 @@
+name: Publish Epsilon (LaTeX and Markdown)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout website
+        uses: actions/checkout@v4
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Install Pandoc
+        run: |
+          curl --fail --silent --show-error --location \
+            https://github.com/jgm/pandoc/releases/download/3.1.11.1/pandoc-3.1.11.1-linux-amd64.tar.gz \
+            -o "$RUNNER_TEMP/pandoc.tar.gz"
+          tar -xzf "$RUNNER_TEMP/pandoc.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/pandoc-3.1.11.1/bin" >> "$GITHUB_PATH"
+      - name: Convert LaTeX articles
+        run: |
+          python3 - <<'PYTHON'
+          import datetime as dt
+          import json
+          import re
+          import subprocess
+          from pathlib import Path
+
+
+          def pandoc(args, data):
+              return subprocess.run(['pandoc', *args], input=data, text=True,
+                                    capture_output=True, check=True).stdout
+
+
+          def nodes(obj):
+              if isinstance(obj, dict):
+                  if 't' in obj:
+                      yield obj
+                  for child in obj.values():
+                      yield from nodes(child)
+              elif isinstance(obj, list):
+                  for child in obj:
+                      yield from nodes(child)
+
+
+          def plain(meta, key):
+              value = meta.get(key)
+              if not value:
+                  return ''
+              if value['t'] == 'MetaList':
+                  return ', '.join(plain({key: v}, key) for v in value['c'])
+              if value['t'] == 'MetaInlines':
+                  return pandoc(['-f', 'json', '-t', 'plain'], json.dumps({
+                      'pandoc-api-version': [1,23,1], 'meta': {},
+                      'blocks': [{'t':'Plain', 'c':value['c']}]}, ensure_ascii=False)).strip()
+              if value['t'] == 'MetaString':
+                  return value['c']
+              return ''
+
+
+          def convert(src):
+              source = src.read_text(encoding='utf-8')
+              fields = dict(re.findall(r'^%\s*epsilon-(category|description|symbol|published):\s*([^\r\n]+)$', source, re.M))
+              if fields.get('published', 'true').strip().lower() == 'false':
+                  print(f'Hidden: {src.name}')
+                  return
+              match = re.fullmatch(r'(\d{4}-\d{2}-\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)\.tex', src.name)
+              if not match:
+                  raise ValueError(f'Use YYYY-MM-DD-lowercase-slug.tex: {src.name}')
+              dt.date.fromisoformat(match[1])
+              slug = match[2]
+              for other in Path('_posts').glob('*'):
+                  if re.fullmatch(r'\d{4}-\d{2}-\d{2}-'+re.escape(slug)+r'\.(md|markdown|html|htm|mkd|mkdown)',other.name):
+                      raise ValueError(f'Post URL collision: {other}. Choose a different LaTeX slug.')
+              ast = json.loads(pandoc(['-f','latex','-t','json'], source))
+              title = plain(ast['meta'], 'title')
+              if not title:
+                  raise ValueError(f'Missing \\title in {src.name}')
+              # Restore numbered, labelled single-display equations and ordinary eqref links.
+              # Pandoc 3.1 discards the equation wrapper, but retains its label in math.
+              labels = {}
+              for node in list(nodes(ast['blocks'])):
+                  if node['t'] != 'Math' or node['c'][0]['t'] != 'DisplayMath':
+                      continue
+                  tex = node['c'][1]
+                  matches = re.findall(r'\\label\{([^{}]+)\}', tex)
+                  if not matches:
+                      continue
+                  if len(matches) != 1 or re.search(r'\\(?:tag|begin\{(?:aligned|gathered|split)\})',tex):
+                      raise ValueError(f'{src.name}: use a labelled single equation, or unnumbered align*. Multi-row labels not supported yet.')
+                  label = matches[0]
+                  if label in labels or not re.fullmatch(r'[A-Za-z0-9_.:-]+',label):
+                      raise ValueError(f'Invalid or duplicate equation label: {label}')
+                  num = len(labels)+1
+                  labels[label] = num
+                  tex = re.sub(r'\\label\{[^{}]+\}', '', tex).strip()
+                  node.clear()
+                  node.update({'t':'Span','c':[[label,[],[]],[{'t':'Math','c':[{'t':'DisplayMath'},tex+r'\tag{'+str(num)+'}']}]]})
+              for node in nodes(ast['blocks']):
+                  if node['t'] == 'Link':
+                      attrs = dict(node['c'][0][2])
+                      label = attrs.get('reference')
+                      if label in labels:
+                          num = str(labels[label])
+                          node['c'][1] = [{'t':'Str','c': f'({num})' if attrs.get('reference-type')=='eqref' else num}]
+              body = pandoc(['-f','json','-t','html5','--mathjax','--shift-heading-level-by=1','--wrap=none'],json.dumps(ast,ensure_ascii=False))
+              front = {'layout':'default','is_post':True,'title':title,'author':plain(ast['meta'],'author') or 'Amit Phogat', 'category':fields.get('category','Mathematics').strip(),'description':fields.get('description','').strip(),'symbol':fields.get('symbol','ε').strip()}
+              css = '''<style>
+              .latex-essay{min-width:0;overflow-wrap:break-word}
+              .latex-essay :is(.theorem,.lemma,.proposition,.corollary,.definition,.remark,.example){border-left:2px solid var(--accent,#385940);padding:.5rem 1rem;margin:1.5rem 0;background:var(--soft,transparent)}
+              .latex-essay :is(.theorem,.lemma,.proposition,.corollary,.definition,.remark,.example)>p:last-child{margin-bottom:0}
+              .latex-essay .proof{margin:1.5rem 0}
+              .latex-essay mjx-container[display="true"]{max-width:100%;overflow-x:auto;overflow-y:hidden;padding:.3em 0}
+              .latex-essay figure{margin:1.5rem 0;text-align:center}
+              .latex-essay img{max-width:100%;height:auto}
+              .latex-essay figcaption{font-size:.85em;color:var(--muted,inherit)}
+              </style>'''
+              # HTML posts skip Kramdown; raw prevents Liquid parsing TeX brace sequences.
+              if '{% endraw %}' in body:
+                  raise ValueError('Reserved Liquid sequence in article')
+              out = Path('_posts') / (src.stem+'.html')
+              out.write_text('---\n'+''.join(f'{k}: {json.dumps(v,ensure_ascii=False)}\n' for k,v in front.items())+'---\n{% raw %}\n'+css+'\n<div class="latex-essay">\n'+body+'\n</div>\n{% endraw %}\n',encoding='utf-8')
+              print(f'Converted {src} -> {out}')
+
+          Path('_posts').mkdir(exist_ok=True)
+          for src in sorted(Path('_latex').glob('*.tex')):
+              convert(src)
+          PYTHON
+      - name: Build existing Jekyll website
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./
+          destination: ./_site
+      - name: Upload website artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_site
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
