@@ -1,0 +1,53 @@
+% epsilon-category: Algebra
+% epsilon-description: A short experiment in publishing mathematics directly from LaTeX.
+% epsilon-symbol: ε
+% epsilon-published: true
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx,hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\newcommand{\F}{\mathbb{F}}
+\title{A little experiment with LaTeX}
+\author{Amit Phogat}
+\date{}
+\begin{document}
+\maketitle
+\section{A finite world}
+Suppose $F=\F_q$ and $[D:F]=n$. Notice that inline mathematics
+such as $|F|=q$ and $[D:F]=n$ can appear in the very same sentence.
+
+\begin{theorem}[Finite fields]\label{thm:finite}
+If $V$ is an $n$-dimensional vector space over $\F_q$, then $|V|=q^n$.
+\end{theorem}
+\begin{proof}
+Choose a basis $v_1,\ldots,v_n$. Every vector is uniquely a linear combination
+of these basis elements, so there are $q$ choices for each of the $n$ coefficients.
+Consequently,
+\begin{equation}\label{eq:count}
+|V|=q^n.
+\end{equation}
+\end{proof}
+
+Equation~\eqref{eq:count} completes the proof of Theorem~\ref{thm:finite}.
+For an illustration of multiline notation, observe that
+\begin{align*}
+|\F_q^2|&=q\cdot q\\
+         &=q^2.
+\end{align*}
+Here is a matrix:
+\[
+\begin{pmatrix}1&0\\0&1\end{pmatrix}.
+\]
+
+\section{What comes next?}
+This is a test essay. Once you have checked the typesetting, delete its
+source file or set the publishing comment at the top to false.
+\end{document}
