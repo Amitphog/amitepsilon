@@ -2,17 +2,37 @@
 layout: default
 title: A Little Corner of Mathematics
 ---
-<section id="home">
-<div class="hero"><div><div class="eyebrow">A journal of mathematical curiosities</div><h1>Epsilon<em>.</em></h1><p class="subtitle">A little corner of mathematics.</p><p class="intro">On beautiful theorems, unexpected connections, and the quiet pleasure of understanding why something is true.</p><a class="small-link" href="#essays">Explore the essays <span aria-hidden="true">↗</span></a></div>
-<div class="hero-art"><svg aria-label="Fibonacci spiral composed of quarter-circle arcs inside squares of side lengths 8, 5, 3, 2 and 1" role="img" viewbox="0 0 400 320"><defs><pattern height="20" id="grid" patternunits="userSpaceOnUse" width="20"><path d="M20 0H0V20" fill="none" opacity=".18" stroke="currentColor" stroke-width=".5"></path></pattern></defs><rect fill="url(#grid)" height="280" width="370" x="15" y="20"></rect><g fill="none" stroke="currentColor" transform="translate(38 59) scale(24)"><g opacity=".65" stroke-width=".035"><rect height="8" width="13"></rect><path d="M8 0V8 M8 5H13 M10 5V8 M8 6H10 M9 5V6"></path></g></g><g fill="none" stroke="currentColor" transform="translate(38 59) scale(24)"><path d="M0 8 A8 8 0 0 1 8 0 A5 5 0 0 1 13 5 A3 3 0 0 1 10 8 A2 2 0 0 1 8 6 A1 1 0 0 1 9 5" stroke-linecap="round" stroke-width=".087"></path><circle cx="9" cy="5" fill="currentColor" r=".085" stroke="none"></circle></g><g fill="currentColor" font-family="Georgia,serif" font-size="15" font-style="italic" opacity=".8"><text x="124" y="271">8</text><text x="285" y="50">5</text><text x="359" y="218">3</text><text x="225" y="271">2</text></g></svg><div class="art-caption"><span>Fig. 01 — A study in proportion</span><span>ε / 01</span></div></div></div>
-{% assign first = site.posts.first %}
-{% if first %}
-<div class="section-head"><span class="section-label">Latest essay</span><span class="issue">{{ first.date | date: '%B %Y' }}</span></div>
-<a class="feature feature-link" href="{{ first.url | relative_url }}"><div class="feature-art"><span class="plate">EPSILON / {{ first.category | escape }}</span><span class="symbol" aria-hidden="true">{{ first.symbol | default: 'ε' | escape }}</span></div><div><span class="tag">{{ first.category | escape }}</span><h2>{{ first.title | escape }}</h2><p>{{ first.description | escape }}</p><span class="small-link">Read the essay ↗</span></div></a>
-{% endif %}
+<section class="masthead" aria-labelledby="site-name">
+  <div class="mast-copy">
+    <p class="kicker">A mathematics journal</p>
+    <h1 id="site-name">Epsilon<span>.</span></h1>
+    <p class="subtitle">A Little Corner of Mathematics</p>
+    <p class="intro">Stories of beautiful theorems, curious proofs, and the pleasure of understanding why.</p>
+    <p class="byline">By {{ site.author | default: 'Amit Phogat' | escape }}</p>
+    <a class="read-link" href="#essays">Explore the essays <span aria-hidden="true">↓</span></a>
+  </div>
+  <figure class="hero-figure" aria-hidden="true">
+    <svg viewBox="0 0 240 240"><use href="#art-rosette"/></svg>
+  </figure>
 </section>
-<section id="essays" class="page" style="min-height:0;padding-bottom:20px"><div class="eyebrow">The archive</div><h1>Essays.</h1><div class="section-head"><span class="section-label">All essays</span><span class="issue">{{ site.posts.size }} entries</span></div><div class="entries">
-{% for post in site.posts %}<a class="entry" href="{{ post.url | relative_url }}"><span class="number">{{ forloop.index }}.</span><div><div class="tag">{{ post.category | escape }} · {{ post.date | date: '%d %b %Y' }}</div><h3>{{ post.title | escape }}</h3><p>{{ post.description | escape }}</p></div><span class="arrow" aria-hidden="true">↗</span></a>{% else %}<p>New mathematical stories will appear here.</p>{% endfor %}
-</div></section>
-<div class="note"><div class="section-label">A note from the author</div><p>Mathematics is often presented as a finished argument. Here, I would rather begin with the question that makes the argument worth discovering.</p></div>
-<section class="page" id="about"><div class="eyebrow">About this little corner</div><h1>Why Epsilon?</h1><div class="about-copy"><p>In mathematics, the letter <em>ε</em> often stands for a small positive quantity. It seems a fitting name for a small space devoted to a subject that is anything but small.</p><p> Epsilon is a personal journal of theorems I find beautiful, proofs I return to, and mathematical ideas that deserve a little more time than a textbook allows.</p><p>Rather than simply stating a theorem and proving it, I hope to tell the story of why it is worth asking, how one might discover it, and what remains after the proof is over.</p><p>Some essays will be elementary; others may wander into algebra and more abstract mathematics. The common thread is curiosity.</p><p><em>— Amit Phogat</em></p></div><a class="small-link" href="#essays">Start reading ↗</a></section>
+<section class="essay-section" id="essays" aria-labelledby="essays-title">
+  <div class="section-head"><h2 id="essays-title">Essays</h2><span>{{ site.posts.size }} {% if site.posts.size == 1 %}essay{% else %}essays{% endif %}</span></div>
+  <div class="entries">
+  {% for post in site.posts %}
+    <article class="entry">
+      <a class="entry-link" href="{{ post.url | relative_url }}">
+        <div class="entry-art" data-essay-art data-art-key="{{ post.slug | default: post.title | escape }}" data-art-title="{{ post.title | escape }}" data-art-id="{{ post.url | escape }}" aria-hidden="true">{% if post.illustration %}<img src="{{ post.illustration | relative_url }}" alt="{{ post.illustration_alt | default: '' | escape }}" loading="lazy">{% else %}<svg viewBox="0 0 240 210" aria-hidden="true"><use href="#art-compass"/></svg>{% endif %}</div>
+        <div class="entry-copy">
+          <p class="entry-meta">{{ post.category | default: 'Mathematics' | escape }} <span aria-hidden="true">·</span> <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%d %b %Y' }}</time></p>
+          <h3>{{ post.title | escape }}</h3>
+          {% if post.description %}<p class="summary">{{ post.description | escape }}</p>{% endif %}
+        </div><span class="entry-arrow" aria-hidden="true">↗</span>
+      </a>
+    </article>
+  {% else %}<p class="empty">New mathematical stories will appear here.</p>{% endfor %}
+  </div>
+</section>
+<section id="about" class="about" aria-labelledby="about-title">
+  <h2 id="about-title">About Epsilon</h2>
+  <div><p>Mathematics is often presented as a finished argument. Here, I would rather begin with the question that makes the argument worth discovering.</p><p>Epsilon is a collection of theorems I find beautiful, proofs I return to, and ideas worth thinking about a little longer.</p><p class="signature">— {{ site.author | default: 'Amit Phogat' | escape }}</p></div>
+</section>
